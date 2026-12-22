@@ -1014,16 +1014,64 @@ const AVP={
 };
 const rp=a=>a[Math.floor(Math.random()*a.length)];
 function avPrompt(g){return `fantasy portrait of ${rp(AVP[g])}, ${rp(AVP.col)} robes and hood, holding ${rp(AVP.item)}, ${rp(AVP.bg)}, dramatic lighting, detailed digital painting, face centered, square avatar`;}
-function avURL(g){return 'https://image.pollinations.ai/prompt/'+encodeURIComponent(avPrompt(g))+'?width=256&height=256&nologo=true&seed='+Math.floor(Math.random()*1e6);}
-function loadImg(u,ms){return new Promise(res=>{const im=new Image();let d=false;const f=ok=>{if(!d){d=true;res(ok);}};im.onload=()=>f(true);im.onerror=()=>f(false);setTimeout(()=>f(false),ms||15000);im.src=u;});}
+/* avatar disegnati dal gioco, ogni volta diversi: nessun servizio esterno */
+function avSVG(g){
+  const R=Math.random,r=a=>a[Math.floor(R()*a.length)],f=g==='f';
+  const [c1,c2,tr]=r([['#7a1f2b','#3d0d1c','#f0c45a'],['#1f3f8a','#0f1c4a','#d9e2ff'],['#1f6b45','#0c3222','#f0d27a'],['#4a2a86','#21104a','#ffd76a'],['#2b2b38','#101018','#b9c0d8'],['#e4dcc8','#9d9280','#c99a35'],['#0f6a78','#083640','#ffe08a'],['#8a4a14','#43210a','#ffd98a'],['#8a2468','#430f36','#ffd0ef']]);
+  const [b1,b2,gl]=r([['#6b4bd1','#140b33','#c9b4ff'],['#d1583b','#2b0b12','#ffc09a'],['#2f9d7a','#06231f','#a8ffe0'],['#3a7fd6','#0a1636','#b5dcff'],['#c79a2e','#2a1a08','#fff0b0'],['#a83c8e','#260a2b','#ffc3f3']]);
+  const [s1,s2]=R()<.12?r([['#8fbf86','#55864f'],['#9fb4dc','#6078a8'],['#c79ad6','#8a5fa0']]):r([['#f6d3b6','#d79f7c'],['#eab98f','#bd8258'],['#c98d5e','#94592f'],['#9a6238','#653a1c'],['#6d4226','#432512'],['#fbe3d2','#e0b096']]);
+  const [h1,h2]=r([['#efeef5','#b3b1c6'],['#2a1c18','#0f0907'],['#7a3c18','#43200c'],['#d8a83c','#8f661a'],['#b23a1e','#6b1c0e'],['#5b6f9c','#33426a'],['#8d5bbf','#52307a'],['#4f9a63','#29593a'],['#8b8791','#524f5a']]);
+  const eye=r(['#58c8ff','#7be07a','#ffc94a','#c98bff','#ff7a5a','#8a5a34']),elf=R()<.35,hat=r(['punta','punta','cappuccio','cappuccio','turbante','corona','nudo']),beard=f?'no':r(['no','corta','lunga','lunga','baffi']),side=R()<.5?1:-1,old=!f&&(h1==='#efeef5'||h1==='#8b8791');
+  const id='a'+Math.random().toString(36).slice(2,8),G2=(n,a,b,x)=>`<linearGradient id="${id}${n}" x1="0" y1="0" x2="${x||0}" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`,u=n=>`url(#${id}${n})`;
+  let o=`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 200 200"><defs>${G2('c',c1,c2)}${G2('s',s1,s2,.6)}${G2('h',h1,h2)}<radialGradient id="${id}b" cx=".5" cy=".4" r=".75"><stop offset="0" stop-color="${b1}"/><stop offset="1" stop-color="${b2}"/></radialGradient><radialGradient id="${id}g"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="${gl}"/><stop offset="1" stop-color="${gl}" stop-opacity="0"/></radialGradient></defs><rect width="200" height="200" fill="${u('b')}"/>`;
+  const rot=Math.floor(R()*72);
+  o+=`<g transform="translate(100 84) rotate(${rot})" fill="none" stroke="${gl}" stroke-opacity=".38"><circle r="82" stroke-width="2"/><circle r="74" stroke-width="1" stroke-dasharray="3 7"/><path d="M0-74 43.5 59.9-70.4-22.9 70.4-22.9-43.5 59.9Z" stroke-width="1.4"/></g>`;
+  for(let i=0;i<16;i++)o+=`<circle cx="${(R()*200).toFixed(0)}" cy="${(R()*150).toFixed(0)}" r="${(.7+R()*1.8).toFixed(1)}" fill="${gl}" opacity="${(.35+R()*.6).toFixed(2)}"/>`;
+  // capelli dietro
+  const lungo=f?R()<.8:R()<.4;
+  if(hat!=='turbante'&&(f||hat!=='cappuccio'))o+=lungo?`<path d="M56 84C50 46 76 32 100 32s50 14 44 52c-2 22 10 44 8 74-18 8-32 4-36-4H84c-6 8-20 12-36 4-2-30 10-52 8-74Z" fill="${u('h')}"/>`:`<path d="M60 92C52 50 76 34 100 34s48 16 40 58l-6 14H66Z" fill="${u('h')}"/>`;
+  if(hat==='cappuccio')o+=`<path d="M100 16C62 16 42 50 44 96c1 24-6 40-14 56h140c-8-16-15-32-14-56 2-46-18-80-56-80Z" fill="${u('c')}"/><path d="M100 30C72 30 56 56 57 94c1 20 8 38 18 50h50c10-12 17-30 18-50 1-38-15-64-43-64Z" fill="${c2}"/>`;
+  // corpo
+  o+=`<path d="M14 204c2-34 22-50 56-56l30 14 30-14c34 6 54 22 56 56Z" fill="${u('c')}"/><path d="M70 148 100 204 130 148l-11-6-19 26-19-26Z" fill="${tr}" opacity=".92"/><path d="M76 146 100 192 124 146l-10-4-14 20-14-20Z" fill="${c2}"/>`;
+  o+=`<path d="M86 122h28v22c0 10-28 10-28 0Z" fill="${s2}"/>`;
+  // orecchie
+  o+=elf&&hat!=='cappuccio'?`<path d="M66 88 40 70c2 18 12 30 28 34ZM134 88l26-18c-2 18-12 30-28 34Z" fill="${s2}"/>`:hat!=='cappuccio'?`<ellipse cx="64" cy="94" rx="6" ry="10" fill="${s2}"/><ellipse cx="136" cy="94" rx="6" ry="10" fill="${s2}"/>`:'';
+  // viso
+  o+=`<path d="M66 82c0-26 14-38 34-38s34 12 34 38c0 ${f?'28-14 48-34 50-20-2-34-22-34-50':'32-12 48-34 50-22-2-34-18-34-50'}Z" fill="${u('s')}"/>`;
+  if(f)o+=`<ellipse cx="78" cy="104" rx="7" ry="4" fill="#e0564f" opacity=".28"/><ellipse cx="122" cy="104" rx="7" ry="4" fill="#e0564f" opacity=".28"/>`;
+  // occhi
+  const ey=x=>`<path d="M${x-10} 91q10-${f?11:9} 20 0q-10 ${f?9:7}-20 0Z" fill="#fff"/><circle cx="${x}" cy="90" r="4.6" fill="${eye}"/><circle cx="${x}" cy="90" r="2.2" fill="#120a14"/><circle cx="${x+1.6}" cy="88.2" r="1.3" fill="#fff"/><path d="M${x-10.5} 91q10.500-${f?12:9.500} 21 0" fill="none" stroke="#1c1014" stroke-width="${f?2.8:1.8}" stroke-linecap="round"/>`;
+  o+=ey(84)+ey(116);if(f)o+=`<path d="M73.500 90l-5-3M126.500 90l5-3" stroke="#1c1014" stroke-width="2.200" stroke-linecap="round"/>`;
+  const bw=r([0,3,-3]);o+=`<g fill="none" stroke="${old?h2:h2}" stroke-width="${f?2.6:4.6}" stroke-linecap="round"><path d="M73 ${79-bw/2}q9-6 20 ${1+bw}"/><path d="M127 ${79-bw/2}q-9-6-20 ${1+bw}"/></g>`;
+  o+=`<path d="M100 92q-2 10-5 14 5 4 10 0" fill="none" stroke="${s2}" stroke-width="2.400" stroke-linecap="round" style="filter:brightness(.8)"/>`;
+  if(old)o+=`<path d="M74 100q5 3 10 1M126 100q-5 3-10 1M84 62q16-4 32 0" stroke="${s2}" stroke-width="1.500" fill="none"/>`;
+  o+=f?`<path d="M89 115q6-4 11-1 5-3 11 1-11 9-22 0Z" fill="${r(['#b8324a','#8a2a5a','#c4573f'])}"/>`:`<path d="M89 116q11 ${r([5,7,-3])} 22 0" fill="none" stroke="#6b2a22" stroke-width="2.600" stroke-linecap="round"/>`;
+  // barba
+  if(beard==='lunga')o+=`<path d="M66 92c0 14 4 20 10 20 8-2 14-6 24-2 10-4 16 0 24 2 6 0 10-6 10-20 6 34-6 60-14 76-6 10-12 18-20 26-8-8-14-16-20-26-8-16-20-42-14-76Z" fill="${u('h')}"/><path d="M90 119q10 5 20 0" stroke="#5b2018" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M84 134q4 24 12 40M116 134q-4 24-12 40M100 132v46" stroke="${h2}" stroke-width="1.800" fill="none" opacity=".7"/>`;
+  if(beard==='corta')o+=`<path d="M66 90c0 16 4 20 12 22 8-4 14-4 22-1 8-3 14-3 22 1 8-2 12-6 12-22 3 34-14 54-34 56-20-2-37-22-34-56Z" fill="${u('h')}"/><path d="M90 119q10 5 20 0" stroke="#5b2018" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+  if(beard==='baffi')o+=`<path d="M100 109c-8-4-20 0-28 10 12 2 22 2 28-4 6 6 16 6 28 4-8-10-20-14-28-10ZM94 126h12l-6 18Z" fill="${u('h')}"/>`;
+  // ciocche davanti
+  if(hat!=='turbante')o+=f?`<path d="M100 42C76 40 62 56 62 86c10-10 20-22 26-34 10 14 34 18 50 34 0-30-14-46-38-44Z" fill="${u('h')}"/>`:`<path d="M65 80c-2-26 14-40 35-40s37 14 35 40c-6-10-10-16-14-20-14 4-30 4-42 0-4 4-8 10-14 20Z" fill="${u('h')}"/>`;
+  // copricapo
+  if(hat==='punta'){o+=`<g transform="${side>0?'':'translate(200 0) scale(-1 1)'}"><path d="M58 58C70 34 80 12 104 4c16-5 32 0 42 14-12-4-22-2-28 4 10 10 18 24 24 38Z" fill="${u('c')}"/><path d="M118 22c-6-2-12 0-16 4" stroke="${c2}" stroke-width="2" fill="none" opacity=".6"/></g><path d="M34 62c18-14 114-14 132 0 4 6-4 10-14 8-34-8-70-8-104 0-10 2-18-2-14-8Z" fill="${u('c')}"/><path d="M60 50q40-11 80 0l3 9q-43-11-86 0Z" fill="${tr}"/><path d="M100 41l3.500 8 8.500.8-6.500 5.600 2 8.400-7.500-4.500-7.500 4.500 2-8.400-6.500-5.600 8.500-.8Z" fill="#fff6d0" stroke="${c2}" stroke-width="1"/>`;}
+  if(hat==='cappuccio')o+=`<path d="M100 18C66 18 48 48 50 92c1 18 6 34 14 48l8-4c-6-14-9-28-9-44 0-34 14-54 37-54s37 20 37 54c0 16-3 30-9 44l8 4c8-14 13-30 14-48 2-44-16-74-50-74Z" fill="${u('c')}"/><path d="M100 38c-23 0-37 20-37 54 0 16 3 30 9 44" fill="none" stroke="${tr}" stroke-width="3.500"/><path d="M100 38c23 0 37 20 37 54 0 16-3 30-9 44" fill="none" stroke="${tr}" stroke-width="3.500"/>`;
+  if(hat==='turbante')o+=`<path d="M56 76C44 40 68 18 100 18s56 22 44 58c-10-10-26-14-44-14s-34 4-44 14Z" fill="${u('c')}"/><path d="M58 70c14-26 42-40 78-44M142 70c-12-22-36-34-70-40M62 44c26-4 54 2 78 22" stroke="${c2}" stroke-width="3" fill="none" opacity=".65"/><path d="M100 46l9 11-9 13-9-13Z" fill="${eye}" stroke="${tr}" stroke-width="3"/><path d="M100 44c-4-14-2-26 4-36 6 12 4 24-4 36Z" fill="${tr}"/>`;
+  if(hat==='corona')o+=`<path d="M64 62l-4-26 16 12 10-22 14 18 14-18 10 22 16-12-4 26q-36-12-72 0Z" fill="${tr}" stroke="#6b4a10" stroke-width="1.500"/><circle cx="100" cy="50" r="5" fill="${eye}"/><circle cx="80" cy="53" r="3" fill="${c1}"/><circle cx="120" cy="53" r="3" fill="${c1}"/>`;
+  if(hat==='nudo')o+=`<path d="M65 68q35-14 70 0" fill="none" stroke="${tr}" stroke-width="3.500"/><path d="M100 56l6 8-6 9-6-9Z" fill="${eye}" stroke="${tr}" stroke-width="2"/>`;
+  // spilla e magia
+  o+=`<circle cx="100" cy="${beard==='lunga'?191:166}" r="7" fill="${eye}" stroke="${tr}" stroke-width="3"/>`;
+  const mx=side>0?30:170;o+=r([`<path d="M${mx} 204V120" stroke="#7a4a22" stroke-width="7" stroke-linecap="round"/><path d="M${mx-12} 122q-6-18 12-26 18 8 12 26" fill="none" stroke="#7a4a22" stroke-width="6" stroke-linecap="round"/><circle cx="${mx}" cy="112" r="24" fill="${u('g')}"/>`,`<circle cx="${mx}" cy="150" r="30" fill="${u('g')}"/>`,`<g transform="translate(${mx} 146)"><circle r="26" fill="${u('g')}" opacity=".7"/><path d="M0-20C10-8 14-2 10 8 6 18-6 18-10 8-13 0-4-4 0-20Z" fill="${eye}"/><path d="M0-6C5 0 6 4 3 9 0 13-5 11-5 6-5 2-1 0 0-6Z" fill="#fff"/></g>`]);
+  return o+'</svg>';
+}
+const avURI=g=>'data:image/svg+xml,'+encodeURIComponent(avSVG(g)).replace(/'/g,'%27').replace(/\(/g,'%28').replace(/\)/g,'%29');
+function avMake(g){return new Promise((ok,no)=>{const im=new Image();im.onload=()=>{try{const c=document.createElement('canvas');c.width=c.height=224;c.getContext('2d').drawImage(im,0,0,224,224);ok(c.toDataURL('image/jpeg',.86));}catch(e){no(e);}};im.onerror=no;im.src=avURI(g);});}
 function myGender(){try{return LS.getItem('spells_gender')==='f'?'f':'m';}catch(_){return 'm';}}
 var ui_botAv={};
 function loadBotAvatars(){
   if(!G)return;const my=gid;
   G.players.slice(1).forEach(p=>{
     if(ui_botAv[p.name])return;
-    const u=avURL(FEM.has(p.name)?'f':'m');
-    loadImg(u,20000).then(ok=>{if(ok){ui_botAv[p.name]=u;if(my===gid&&G){const i=G.players.indexOf(p);const av=document.querySelector(`.opp[data-pi="${i}"] .av`);if(av){av.classList.add('ph');av.style.backgroundImage=`url('${u}')`;const sv=av.querySelector('.mg');if(sv)sv.remove();}}}});
+    const u=avURI(FEM.has(p.name)?'f':'m');ui_botAv[p.name]=u;const i=G.players.indexOf(p),av=document.querySelector(`.opp[data-pi="${i}"] .av`);if(av){av.classList.add('ph');av.style.backgroundImage=`url('${u}')`;const sv=av.querySelector('.mg');if(sv)sv.remove();}
   });
 }
 function pickBots(k){
@@ -2194,13 +2242,9 @@ document.addEventListener('click',e=>{
     try{LS.setItem(MYNAME_KEY,v);LS.setItem('spells_profile','1');}catch(_){}
     LS.flush();ui.pnTmp=null;SFX.confirm();startMenu();return;}
   if(t.closest('#pGen')){
-    SFX.confirm();const m=$('#pMsg');if(m)m.textContent='Sto creando il tuo avatar… (può volerci qualche secondo)';
-    const u=avURL(myGender());
-    loadImg(u,25000).then(ok=>{
-      const m2=$('#pMsg');
-      if(ok){try{LS.setItem(MYAV_KEY,u);}catch(_){}const pv=$('#pPrev');if(pv)pv.innerHTML=meAvHTML();if(m2)m2.textContent='Fatto! Non ti piace? Premi ancora Genera.';}
-      else if(m2)m2.textContent='Non riesco a creare l\'immagine adesso (serve internet). Riprova, oppure carica una foto.';
-    });return;
+    SFX.confirm();
+    avMake(myGender()).then(u=>{try{LS.setItem(MYAV_KEY,u);}catch(_){}const pv=$('#pPrev');if(pv)pv.innerHTML=meAvHTML();const m=$('#pMsg');if(m){m.style.color='';m.textContent='Fatto! Non ti piace? Premi ancora Genera.';}})
+      .catch(()=>{const m=$('#pMsg');if(m)m.textContent='Non riesco a creare l\'immagine. Riprova, oppure carica una foto.';});return;
   }
   if(t.closest('#pGpt')||t.closest('#pGem')){
     const gpt=!!t.closest('#pGpt'),pr='Create a square avatar image: '+avPrompt(myGender());
